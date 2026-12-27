@@ -1,7 +1,7 @@
 /** Calendar day as 'yyyy-MM-dd'. Strings compare correctly with < and >. */
 export type ISODate = string
 
-/** Where you spend the time: my place, her place, elsewhere, holidays... */
+/** Where you spend the time: one of your homes, elsewhere, holidays... */
 export interface Category {
   id: string
   name: string
@@ -44,8 +44,9 @@ export interface Backup {
 }
 
 export const DEFAULT_CATEGORIES: Category[] = [
-  { id: 'mine', name: 'My place', color: '#4f8cff', order: 0 },
-  { id: 'hers', name: 'Her place', color: '#ff5c8a', order: 1 },
+  // Ids are kept from the first version so old backups still import. Rename in Settings.
+  { id: 'mine', name: 'Home A', color: '#4f8cff', order: 0 },
+  { id: 'hers', name: 'Home B', color: '#ff5c8a', order: 1 },
   { id: 'elsewhere', name: 'Somewhere else', color: '#2bb673', order: 2 },
   { id: 'holidays', name: 'Holidays', color: '#ffb020', order: 3 },
 ]

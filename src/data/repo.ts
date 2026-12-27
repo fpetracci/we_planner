@@ -1,18 +1,27 @@
 // All writes go through here. Components never touch `db` directly for writes.
 import { db } from './db.ts'
 import { newId, type Activity, type Backup, type Category, type ISODate, type Place, type Stay } from '../model.ts'
-import { dayAfter, dayBefore, paintRange } from '../stays.ts'
+import { dayAfter, dayBefore, invertChanges, paintRange, type StayChanges } from '../stays.ts'
+
+/** Returned by destructive actions; call it to revert the action. */
+export type Undo = () => Promise<void>
+
+async function applyStayChanges({ remove, put }: StayChanges) {
+  await db.stays.bulkDelete(remove)
+  await db.stays.bulkPut(put)
+}
 
 export const repo = {
-  async paint(start: ISODate, end: ISODate, categoryId: string | null) {
+  async paint(start: ISODate, end: ISODate, categoryId: string | null): Promise<Undo> {
     if (end < start) [start, end] = [end, start]
-    await db.transaction('rw', db.stays, async () => {
+    const inverse = await db.transaction('rw', db.stays, async () => {
       // Stays overlapping or touching the range (touching ones may be merged).
       const nearby = await db.stays.where('start').belowOrEqual(dayAfter(end)).and((s) => s.end >= dayBefore(start)).toArray()
-      const { remove, put } = paintRange(nearby, start, end, categoryId, newId)
-      await db.stays.bulkDelete(remove)
-      await db.stays.bulkPut(put)
+      const changes = paintRange(nearby, start, end, categoryId, newId)
+      await applyStayChanges(changes)
+      return invertChanges(nearby, changes)
     })
+    return () => db.transaction('rw', db.stays, () => applyStayChanges(inverse))
   },
 
   updateStay: (id: string, changes: Partial<Stay>) => db.stays.update(id, changes),
@@ -45,7 +54,13 @@ export const repo = {
   },
 
   saveActivity: (a: Activity) => db.activities.put(a),
-  deleteActivity: (id: string) => db.activities.delete(id),
+  async deleteActivity(id: string): Promise<Undo> {
+    const old = await db.activities.get(id)
+    await db.activities.delete(id)
+    return async () => {
+      if (old) await db.activities.put(old)
+    }
+  },
 
   async exportAll(): Promise<Backup> {
     const [categories, stays, places, activities] = await Promise.all([

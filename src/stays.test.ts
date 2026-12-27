@@ -1,14 +1,16 @@
 // Run with: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { paintRange, stayByDay, weekendStats } from './stays.ts'
+import { invertChanges, paintRange, stayByDay, weekendStats, type StayChanges } from './stays.ts'
 import type { Stay } from './model.ts'
 
 let n = 0
 const id = () => `new${++n}`
 
 function apply(stays: Stay[], start: string, end: string, cat: string | null): Stay[] {
-  const { remove, put } = paintRange(stays, start, end, cat, id)
+  return applyChanges(stays, paintRange(stays, start, end, cat, id))
+}
+function applyChanges(stays: Stay[], { remove, put }: StayChanges): Stay[] {
   const putIds = new Set(put.map((s) => s.id))
   return [...stays.filter((s) => !remove.includes(s.id) && !putIds.has(s.id)), ...put].sort((a, b) => a.start.localeCompare(b.start))
 }
@@ -54,6 +56,19 @@ test('merges adjacent same category and keeps note', () => {
 test('clearing a range', () => {
   const base: Stay[] = [{ id: 'a', start: '2026-12-01', end: '2026-12-10', categoryId: 'mine' }]
   assert.deepEqual(brief(apply(base, '2026-12-01', '2026-12-05', null)), ['mine:2026-12-06..2026-12-10'])
+})
+
+test('undo restores split, trimmed and merged stays', () => {
+  const base: Stay[] = [
+    { id: 'a', start: '2026-12-01', end: '2026-12-10', categoryId: 'holidays', note: 'trip' },
+    { id: 'b', start: '2026-12-12', end: '2026-12-13', categoryId: 'hers' },
+    { id: 'c', start: '2026-12-20', end: '2026-12-21', categoryId: 'mine' },
+  ]
+  for (const [start, end, cat] of [['2026-12-04', '2026-12-05', 'hers'], ['2026-12-09', '2026-12-11', 'hers'], ['2026-12-01', '2026-12-31', null]] as const) {
+    const changes = paintRange(base, start, end, cat, id)
+    const painted = applyChanges(base, changes)
+    assert.deepEqual(applyChanges(painted, invertChanges(base, changes)), base)
+  }
 })
 
 test('stayByDay clips to window', () => {

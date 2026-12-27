@@ -3,6 +3,7 @@ import { format, parseISO } from 'date-fns'
 import { newId, type Activity, type Category, type ISODate, type Place, type Stay } from '../model.ts'
 import { repo } from '../data/repo.ts'
 import { Sheet } from './Sheet.tsx'
+import type { UndoAction } from './UndoToast.tsx'
 
 interface Props {
   date: ISODate
@@ -10,10 +11,11 @@ interface Props {
   category?: Category
   activities: Activity[]
   places: Place[]
+  onUndoable: (action: UndoAction) => void
   onClose: () => void
 }
 
-export function DayPanel({ date, stay, category, activities, places, onClose }: Props) {
+export function DayPanel({ date, stay, category, activities, places, onUndoable, onClose }: Props) {
   const placeById = new Map(places.map((p) => [p.id, p]))
   const sorted = [...activities].sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99'))
 
@@ -59,7 +61,7 @@ export function DayPanel({ date, stay, category, activities, places, onClose }: 
                   )}
                   {a.notes && <div className="muted small">{a.notes}</div>}
                 </div>
-                <button className="ghost icon" aria-label="Delete" onClick={() => repo.deleteActivity(a.id)}>🗑</button>
+                <button className="ghost icon" aria-label="Delete" onClick={async () => onUndoable({ message: `Deleted "${a.title}"`, undo: await repo.deleteActivity(a.id) })}>🗑</button>
               </li>
             )
           })}

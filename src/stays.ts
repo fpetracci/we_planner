@@ -50,6 +50,12 @@ export function paintRange(
   return { remove, put }
 }
 
+/** Changes that revert `changes`, given the stays as they were before (`before` must include every stay it touched). */
+export function invertChanges(before: Stay[], changes: StayChanges): StayChanges {
+  const touched = new Set([...changes.remove, ...changes.put.map((s) => s.id)])
+  return { remove: changes.put.map((s) => s.id), put: before.filter((s) => touched.has(s.id)) }
+}
+
 /** Map each day in [from, to] to the stay covering it. */
 export function stayByDay(stays: Stay[], from: ISODate, to: ISODate): Map<ISODate, Stay> {
   const map = new Map<ISODate, Stay>()

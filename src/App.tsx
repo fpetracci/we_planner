@@ -9,6 +9,7 @@ import { YearView } from './components/YearView.tsx'
 import { SelectionBar } from './components/SelectionBar.tsx'
 import { DayPanel } from './components/DayPanel.tsx'
 import { Settings } from './components/Settings.tsx'
+import { UndoToast, type UndoAction } from './components/UndoToast.tsx'
 
 type Selection = { a: ISODate; b: ISODate }
 
@@ -18,6 +19,7 @@ export default function App() {
   const [selection, setSelection] = useState<Selection | null>(null)
   const [openDay, setOpenDay] = useState<ISODate | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [undoAction, setUndoAction] = useState<UndoAction | null>(null)
 
   const categories = useCategories()
   const stays = useStays()
@@ -44,13 +46,15 @@ export default function App() {
 
   async function paint(categoryId: string | null) {
     if (!selection) return
-    await repo.paint(selection.a, selection.b, categoryId)
+    const undo = await repo.paint(selection.a, selection.b, categoryId)
     setSelection(null)
+    setUndoAction({ message: categoryId ? `Colored as ${catById.get(categoryId)?.name}` : 'Cleared', undo })
   }
 
   const step = (n: number) => setMonth((m) => (view === 'month' ? addMonths(m, n) : addYears(m, n)))
   const closeDay = useCallback(() => setOpenDay(null), [])
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
+  const clearUndo = useCallback(() => setUndoAction(null), [])
   const openStay = openDay ? stayByDay(stays, openDay, openDay).get(openDay) : undefined
 
   return (
@@ -107,10 +111,12 @@ export default function App() {
           category={openStay ? catById.get(openStay.categoryId) : undefined}
           activities={activities.filter((a) => a.date === openDay)}
           places={places}
+          onUndoable={setUndoAction}
           onClose={closeDay}
         />
       )}
       {settingsOpen && <Settings categories={categories} places={places} onClose={closeSettings} />}
+      {undoAction && <UndoToast action={undoAction} onDone={clearUndo} />}
     </div>
   )
 }
