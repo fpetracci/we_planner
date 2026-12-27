@@ -1,0 +1,10 @@
+# Keep the build context small, and personal data out of images.
+node_modules
+dist
+.git
+server/pb_data
+pb_data
+backups
+weekends-*.json
+.env
+.env.*

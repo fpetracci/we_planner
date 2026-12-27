@@ -1,5 +1,9 @@
 import { newId, type Backup, type Category, type Place } from '../model.ts'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { repo } from '../data/repo.ts'
+import { db } from '../data/db.ts'
+import { useUser } from '../data/pb.ts'
+import { logout, syncNow, useSyncStatus } from '../data/sync.ts'
 import { Sheet } from './Sheet.tsx'
 
 interface Props {
@@ -9,6 +13,14 @@ interface Props {
 }
 
 export function Settings({ categories, places, onClose }: Props) {
+  const user = useUser()
+  const sync = useSyncStatus()
+  const pending = useLiveQuery(() => db.outbox.count(), [], 0)
+
+  async function logOut() {
+    const warning = pending ? `${pending} change(s) haven't reached the server yet and will be lost. ` : ''
+    if (confirm(`${warning}Log out?`)) await logout()
+  }
   async function exportBackup() {
     const data = await repo.exportAll()
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
@@ -20,7 +32,7 @@ export function Settings({ categories, places, onClose }: Props) {
   }
 
   async function importBackup(file: File) {
-    if (!confirm('Replace ALL current data with this backup?')) return
+    if (!confirm('Replace ALL data (for both of you) with this backup?')) return
     try {
       await repo.importAll(JSON.parse(await file.text()) as Backup)
     } catch (err) {
@@ -30,6 +42,23 @@ export function Settings({ categories, places, onClose }: Props) {
 
   return (
     <Sheet title="Settings" onClose={onClose}>
+      <section>
+        <h3>Account</h3>
+        <p className="small">
+          {user?.email}
+          <br />
+          <span className="muted">
+            {pending ? `${pending} change(s) waiting to sync` : 'All changes synced'}
+            {sync.lastSync && ` · last sync ${sync.lastSync.toLocaleTimeString()}`}
+          </span>
+          {sync.error && <><br /><span className="error">{sync.error}</span></>}
+        </p>
+        <div className="row">
+          <button className="ghost" onClick={syncNow}>Sync now</button>
+          <button className="ghost" onClick={logOut}>Log out</button>
+        </div>
+      </section>
+
       <section>
         <h3>Where we are</h3>
         {categories.map((c) => (
@@ -69,7 +98,7 @@ export function Settings({ categories, places, onClose }: Props) {
 
       <section>
         <h3>Backup</h3>
-        <p className="muted small">Data is stored only in this browser. Export regularly.</p>
+        <p className="muted small">Data lives on your server; this device keeps a copy for offline use. Importing replaces everything, for both of you.</p>
         <div className="row">
           <button onClick={exportBackup}>Export JSON</button>
           <label className="button ghost">

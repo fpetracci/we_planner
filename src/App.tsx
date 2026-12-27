@@ -1,8 +1,10 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { addMonths, addYears, format, startOfMonth } from 'date-fns'
 import type { Activity, ISODate } from './model.ts'
 import { useActivities, useCategories, usePlaces, useStays } from './data/hooks.ts'
 import { repo } from './data/repo.ts'
+import { useUser } from './data/pb.ts'
+import { startSync, useSyncStatus } from './data/sync.ts'
 import { stayByDay } from './stays.ts'
 import { MonthView } from './components/MonthView.tsx'
 import { YearView } from './components/YearView.tsx'
@@ -10,10 +12,18 @@ import { SelectionBar } from './components/SelectionBar.tsx'
 import { DayPanel } from './components/DayPanel.tsx'
 import { Settings } from './components/Settings.tsx'
 import { UndoToast, type UndoAction } from './components/UndoToast.tsx'
+import { Login } from './components/Login.tsx'
 
 type Selection = { a: ISODate; b: ISODate }
 
 export default function App() {
+  const user = useUser()
+  return user ? <Planner /> : <Login />
+}
+
+function Planner() {
+  useEffect(startSync, [])
+  const sync = useSyncStatus()
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
   const [view, setView] = useState<'month' | 'year'>('month')
   const [selection, setSelection] = useState<Selection | null>(null)
@@ -35,6 +45,7 @@ export default function App() {
   }, [activities])
 
   function onDayClick(d: ISODate) {
+    setUndoAction(null)
     if (!selection) return setSelection({ a: d, b: d })
     if (selection.a !== selection.b) return setSelection({ a: d, b: d })
     if (d === selection.a) {
@@ -72,6 +83,9 @@ export default function App() {
             <button className={view === 'month' ? 'on' : ''} onClick={() => setView('month')}>Month</button>
             <button className={view === 'year' ? 'on' : ''} onClick={() => setView('year')}>Year</button>
           </div>
+          <span className={`sync ${sync.state}`} title={sync.error}>
+            {sync.state === 'offline' ? 'offline' : sync.state === 'error' ? 'sync error' : sync.state === 'syncing' ? 'syncing…' : ''}
+          </span>
           <button className="ghost icon" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
         </div>
       </header>

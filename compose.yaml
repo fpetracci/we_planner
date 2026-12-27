@@ -1,0 +1,14 @@
+# Local run: docker compose up -d --build   →   app + API on http://localhost:8090
+# The database lives in the named volume "pb_data", outside the image and outside git.
+services:
+  planner:
+    build: .
+    image: we-planner
+    ports:
+      - "127.0.0.1:8090:8090" # only reachable from this machine
+    volumes:
+      - pb_data:/pb/pb_data
+    restart: unless-stopped
+
+volumes:
+  pb_data:
