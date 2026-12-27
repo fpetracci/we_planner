@@ -1,5 +1,14 @@
 # Weekend Planner
 
+[![CI](https://github.com/fpetracci/we_planner/actions/workflows/ci.yml/badge.svg)](https://github.com/fpetracci/we_planner/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/fpetracci/we_planner)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/fpetracci/we_planner)](https://github.com/fpetracci/we_planner/commits/main)
+![Node](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffpetracci%2Fwe_planner%2Fmain%2Fpackage.json&query=%24.engines.node&label=node&logo=nodedotjs&logoColor=white&color=5FA04E)
+![TypeScript](https://img.shields.io/github/package-json/dependency-version/fpetracci/we_planner/dev/typescript?label=TypeScript&logo=typescript&logoColor=white&color=3178C6)
+![React](https://img.shields.io/github/package-json/dependency-version/fpetracci/we_planner/react?label=React&logo=react&logoColor=black&color=61DAFB)
+![Vite](https://img.shields.io/github/package-json/dependency-version/fpetracci/we_planner/dev/vite?label=Vite&logo=vite&logoColor=white&color=646CFF)
+![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8?logo=pwa&logoColor=white)
+
 A small installable web app (PWA) to plan weekends for a long-distance couple.
 Color days by where you'll be (each of your homes / somewhere else / holidays — editable),
 and add activities and places to each day.
