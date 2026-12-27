@@ -1,0 +1,16 @@
+# Production on the Raspberry Pi. Copy this file to ~/docker/planner/compose.yaml on the Pi.
+#   Update:  docker compose pull && docker compose up -d
+#   Logs:    docker compose logs -f
+# Reachable only from the Pi itself; Tailscale (tailscale serve) publishes it over HTTPS.
+services:
+  planner:
+    image: ghcr.io/fpetracci/we_planner:latest
+    container_name: planner
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      - TZ=Europe/Rome # backup schedule and logs in local time
+    volumes:
+      - ./pb_data:/pb/pb_data # the database (create the folder first, owned by uid 1000)
+      - /mnt/storage/backups/planner:/pb/pb_data/backups # nightly backups on the USB disk
+    restart: unless-stopped

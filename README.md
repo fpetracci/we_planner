@@ -50,6 +50,22 @@ unset PW
 The database lives in the Docker volume `pb_data` (never in git). `docker compose down -v` deletes it.
 
 GitHub Actions runs lint, tests and build on every push (`.github/workflows/ci.yml`).
+On `main`, once those pass, it also publishes the Docker image (amd64 + arm64) to
+`ghcr.io/fpetracci/we_planner`.
+
+## Deploy (Raspberry Pi)
+
+The Pi only downloads the published image; see [`deploy/compose.yaml`](deploy/compose.yaml).
+
+```sh
+# once: on the Pi
+mkdir -p ~/docker/planner/pb_data          # database (owned by uid 1000)
+sudo mkdir -p /mnt/storage/backups/planner  # nightly backups (03:00, last 7) on the USB disk
+scp deploy/compose.yaml pi:docker/planner/  # from the laptop
+
+# every update: on the Pi
+cd ~/docker/planner && docker compose pull && docker compose up -d
+```
 
 ## Structure
 
@@ -64,7 +80,8 @@ src/data/hooks.ts       reactive reads for components
 src/components/         MonthView, YearView, SelectionBar, DayPanel, Settings, Sheet, UndoToast, Login
 server/pb_migrations/   database schema (collections, access rules), applied by PocketBase on start
 server/pb_hooks/        server-side extensions (the `user upsert` command)
-Dockerfile, compose.yaml  one image: built app + PocketBase
+Dockerfile, compose.yaml  one image: built app + PocketBase (local run)
+deploy/compose.yaml     production compose file for the Pi
 ```
 
 ## Roadmap
